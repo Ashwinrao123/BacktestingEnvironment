@@ -1,23 +1,46 @@
+I've inherited this repo from a colleague. It's an early-stage backtesting framework for
+delta-hedged options returns (P&L series split by ticker, tenor, delta, call/put,
+rebalanced at a fixed frequency). Before anyone changes anything, I need an accurate map
+of what exists. Do NOT modify any code.
 
-def run_edb_signal_for_tickerlist(tickerlist: pd.DataFrame, start_date: str, end_date: str):
-    data = []
+Explore the whole workspace (#codebase), then write your findings to
+docs/PROJECT_OVERVIEW.md with these sections:
 
-    for ric in tickerlist['ric']:
-        query = f'edb_signal("{{ric}}", "PNL", "Call,100,3m,14d,SVRDH,1,vega", "", "", 0, 0, "notional", 0, 1 ) /1000'
-        try:
-            series = python_tsdb(query.replace("{ric}", ric), start_date, end_date, use_rt=False)
+1. Purpose & status — what the system does today, end to end, in plain English.
+   What looks finished, half-built, or abandoned (dead code, TODOs, stubs).
 
-            # Convert to long format
-            df = pd.DataFrame({'date': series.index, 'pnl': series.values})
-            df['ric'] = ric
-            data.append(df)
+2. Structure — directory tree with one line per module explaining its role.
+   Identify entry points (scripts, CLIs, notebooks, main functions) and how a backtest
+   is actually launched.
 
-        except Exception as e:
-            print(f"Error fetching data for {ric}: {e}")
-            continue
+3. Data inputs — for every data source: file paths/tables/APIs, formats, how it is
+   loaded, and the schema (columns, dtypes, keys, units). Specifically determine:
+   - how P&L is defined and normalized (per premium, per vega, raw $?)
+   - date/timestamp conventions and when a value is assumed known
+   - how tenor, delta, call/put, and the universe are represented
+   - any joins to other data (IV, realized vol, earnings, sectors, costs)
+   - any cleaning, filtering, or fill-forward applied
 
-    return pd.concat(data, axis=0).reset_index(drop=True)
+4. Pipeline / data flow — trace one backtest from raw data to final output, step by
+   step, naming the function at each step (file:function). Include a mermaid diagram.
 
-def save_to_parquet(df: pd.DataFrame, output_path='data/edb_pnl.parquet'):
-    df.to_parquet(output_path, index=False)
-    print(f"Saved {len(df)} rows to {output_path}")
+5. Core logic — how signals are defined, how they become positions/weights, how
+   P&L is computed, how transaction costs/turnover are handled (or not), and how
+   rebalancing works.
+
+6. Outputs — everything the system produces: files, tables, plots, metrics. For each,
+   say where it's written, its format/schema, and what it means.
+
+7. Configuration & dependencies — config files, parameters and their defaults,
+   hardcoded values/paths, external libraries, environment assumptions.
+
+8. Tests & validation — what tests exist, what they cover, whether they pass (you may
+   run the test suite and read-only scripts, but don't write files except the overview).
+
+9. Open questions — anything ambiguous or that you couldn't verify from the code.
+
+Rules:
+- Cite file paths and function names for every claim.
+- Clearly label each statement as VERIFIED (read in code / ran it) or INFERRED.
+- Don't guess units or conventions — if the code doesn't say, list it under Open Questions.
+- No improvement suggestions yet; this pass is description only.
